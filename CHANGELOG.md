@@ -3,8 +3,41 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 
 ## [unreleased]
-24.11.2026 Rev. xxxxx
+xx.xx.xxxx Rev. xxxxx
 
+
+## [v2.14.0]
+30.11.2026 Rev. xxxxx
+
+- **Neu:**
+  * Vorhersagehorizont für PV-Erzeugung und Verbrauch von 72 h auf 96 h erweitert.
+
+- **Änderung:**
+  * Der Horizont reicht jetzt bis zum Ende von Tag +3 (maximal 96 h).
+    Die NextHours-Daten werden bis dahin geführt (MAXNEXTHOURS/MAXNEXTDAYS).
+  * SolCast, OpenMeteo und VictronVRM fragen die Daten für 96 h ab.
+  * Das Batterie-Lademanagement berücksichtigt Tag +3 mit eigenen Tagessummen für PV und Verbrauch. 
+    Dadurch werden die SoC-Prognose und die Lade-/Überschussplanung auch für diesen Tag korrekt berechnet.
+  * Die Abrufe pro Zeiteinheit bleiben gleich, es werden nur mehr Stunden je Abruf angefordert.
+
+Hinweise / notwendige Einstellungen für Anwender:
+-------------------------------------------------
+- DWD-Device (DWD_OpenData): 
+  Das Attribut forecastDays muss auf mindestens 3 gesetzt werden (attr <DWD-Device> forecastDays 3). 
+  Bei einem kleineren Wert fehlen die Strahlungswerte für Tag +3, und der Tag wird mit 0 PV
+  prognostiziert. 
+- Open-Meteo, SolCast und VictronVRM: keine Anpassung nötig.
+  Ob und wie weit der Anbieter 96 h liefert, hängt vom jeweiligen Dienst/Tarif ab, fehlende Stunden bleiben leer.
+- OpenMeteo-Modell DWD ICON-D2 (OpenMeteoDWDD2API): liefert nur ca. 48 h.
+  Für Tag +2 und +3 stehen dann keine Daten dieses Modells zur Verfügung.
+- ForecastSolar: Die Datentiefe richtet sich nach dem gebuchten Tarif. Bei
+  kleineren Tarifen bleiben Tag +2 und +3 leer.
+- KI-Verbrauchsprognose (FANN): Das Gewicht der historischen Referenz in der Fortschreibung wird jetzt relativ 
+  zum 96-h-Horizont berechnet. 
+  Der Maximalwert von 80 % wird daher erst später im Horizont erreicht als bisher (bisher nach ca. 57 h, jetzt nach ca. 76 h). 
+  Die Verbrauchsprognose kann sich dadurch im mittleren Horizontbereich leicht verändern. 
+  Eine Einstellung ist dafür nicht nötig.
+- Der Speicherbedarf für die Stundenwerte (NextHours) steigt um ca. 33 %.
 
 
 ## [v2.13.0]
