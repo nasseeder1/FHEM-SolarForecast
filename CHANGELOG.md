@@ -3,8 +3,30 @@
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 
 ## [unreleased]
-24.11.2026 Rev. xxxxx
+xx.xx.xxxx Rev. xxxxx
 
+
+## [v2.14.0]
+03.12.2026 Rev. 31952
+
+- **Neu:**
+  * Vorhersagehorizont von PV-Erzeugung und Verbrauch über den neuen Schlüssel plantControl->forecastHorizon einstellbar 
+    (2, 3 oder 4 Tage, d.h. 48, 72 oder 96 h). Default ist 3 (72 h, bisheriges Verhalten).
+  * Darstellung des aktuell eingestellten Vorhersagehorints im Grafik-Kopf
+
+- **Änderung:**
+  * Der Horizont reicht jetzt maximal bis zum Ende von Tag +3 (maximal 96 h).
+    Die NextHours-Daten werden bis dahin geführt (MAXNEXTHOURS/MAXNEXTDAYS).
+
+Hinweise / notwendige Einstellungen für Anwender:
+-------------------------------------------------
+- Nur wer forecastHorizon=4 setzt: Im DWD-Device muss das Attribut forecastDays mindestens 3 betragen 
+  (allgemein: forecastHorizon - 1), sonst fehlen die Strahlungswerte für den letzten Tag und das Modul warnt.
+- Open-Meteo DWD ICON-D2 liefert nur ca. 48 h, ForecastSolar abhängig vom Tarif. Fehlende Stunden bleiben leer.
+- Das Gewicht der historischen Referenz in der KI-Verbrauchsprognose wird relativ zum Horizont berechnet 
+  (0,8 nach ca. 38/57/76 h bei 2/3/4 Tagen). Bei der Standardeinstellung 3 ändert sich nichts.
+- Nach dem Erhöhen des Horizonts wird der neue Zeitraum erst mit dem nächsten Abruf der Datenquelle befüllt.
+- Ein kleinerer Horizont reduziert den Speicherbedarf (NextHours).
 
 
 ## [v2.13.0]
