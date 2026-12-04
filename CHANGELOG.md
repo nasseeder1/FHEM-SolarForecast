@@ -7,7 +7,7 @@ xx.xx.xxxx Rev. xxxxx
 
 
 ## [v2.14.0]
-03.12.2026 Rev. xxxxx
+03.12.2026 Rev. 31952
 
 - **Neu:**
   * Vorhersagehorizont von PV-Erzeugung und Verbrauch über den neuen Schlüssel plantControl->forecastHorizon einstellbar 
