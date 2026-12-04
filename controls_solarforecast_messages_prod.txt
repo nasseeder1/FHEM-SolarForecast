@@ -26,3 +26,6 @@
 3|SV|1
 3|DE|Ab dem 27.11. ca. 08:15 wird die Version 2.13.0 ausgeliefert. Es ist die Unterstützung für global encoding=unicode implementiert. Das Changelog dieser Version enthält dieser <html><a href='https://forum.fhem.de/index.php?msg=1372217' target='_blank'>Beitrag</a></html>.
 3|EN|Version 2.13.0 will be released starting November 27 at approximately 8:15 a.m. Support for global encoding=unicode has been implemented. The changelog for this version is included in this <html><a href=‘https://forum.fhem.de/index.php?msg=1372217’ target=‘_blank’>post</a></html>.
+4|SV|1
+4|DE|Ab dem 05.12. ca. 08:15 wird die Version 2.14.0 ausgeliefert. Mit dem neuen Schlüssel plantControl->forecastHorizon ist der Vorhersagehorizont anpassbar. Das Changelog der Version enthält dieser <html><a href='https://forum.fhem.de/index.php?msg=1372606' target='_blank'>Beitrag</a></html>.
+4|EN|Version 2.14.0 will be released starting on December 5 at approximately 8:15 a.m. The new key `plantControl->forecastHorizon` allows you to adjust the forecast horizon. The changelog for this version is included in this <html><a href=‘https://forum.fhem.de/index.php?msg=1372606’ target=‘_blank’>post</a></html>.
