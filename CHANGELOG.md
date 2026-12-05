@@ -6,6 +6,44 @@ Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 xx.xx.xxxx Rev. xxxxx
 
 
+
+## [v2.15.0]
+05.12.2026 Rev. xxxxx
+
+Batterie-Lademanagement: Ungeplanter Rückfall auf upSoC um Mitternacht
+
+Ursache (aus den Logs belegt)
+-----------------------------
+Zwei Zähler laufen zeitversetzt:
+  - Das vorläufige Target (Step 1) = batsetsoc des Vortages + stepSoc. Es springt um Mitternacht.
+  - careSoc = maxSoc - days2care * stepSoc. days2care springt zu der Uhrzeit, zu der die Batterie zuletzt
+    maxSoC erreicht hat (hier ca. 16:59), nicht um Mitternacht.
+
+Zwischen Mitternacht und diesem Zeitpunkt gilt deshalb immer: vorläufiges Target = careSoc + stepSoc.
+Dann liefert der Pflege-Block docare=0 (careSoc >= target ist falsch), und Step 4 klammert das Target auf
+upSoC. Damit wird sogar der Pflege-Plan (careSoc) unterschritten.
+Das ist also kein reines Mitternachtsproblem: Das Target liegt täglich von 00:00 bis zum days2care-Wechsel
+(hier ca. 17:00) auf upSoC und springt dann auf den Pflegewert. Die Batterie wird tagsüber entladen und
+anschließend zwangsgeladen. Vermutung (nicht belegt): Wer maxSoC kurz nach Mitternacht erreicht, ist weniger
+betroffen, weil das Zeitfenster dann sehr kurz ist.
+
+Verhaltensänderungen als Nebenwirkung des Fixes
+-----------------------------------------------
+a) Der Anstieg um stepSoC erfolgt um 00:00 statt abends. Die Batterie hat den ganzen Tag, um ihn zu erreichen.
+   Wie ChargeMgmt/smartPower die Ladeanforderung dann zeitlich umsetzt (PV oder Netz), habe ich nicht geprüft.
+b) Der careCycle verkürzt sich faktisch um 0-1 Tag. Im Nachbau erreicht die Batterie maxSoc bei jeder
+   Tick-Uhrzeit am Vortag des Fristdatums (Zeile "B mit n-1" in Abschnitt 4).
+c) Beim Einspielen springt das Target einmalig auf den neuen Tageswert. Im Fall des Users z.B. am 05.12.
+   tagsüber sofort auf 85 % (bisher wäre der Wechsel erst um 16:59 erfolgt, davor stand das Target auf upSoC).
+d) Meldung "calc care SoC postponed" im Debug-Log vor Mittag bedeutet weiterhin die gewollte Freigabe
+   (Szenario 6), keinen Fehler.
+   
+
+- **Neu:**
+  * das ctrlDebug Element 'batteryManagement' ist aufgeteilt in 'batterySocManagement' und 'batteryLoadManagement'.
+    Dadurch können beide Grundfunktionen des Batteriemanagements getrennt untersucht werden.
+   
+
 ## [v2.14.0]
 03.12.2026 Rev. 31952
 
