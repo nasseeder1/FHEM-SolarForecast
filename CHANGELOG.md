@@ -30,13 +30,9 @@ betroffen, weil das Zeitfenster dann sehr kurz ist.
 Verhaltensänderungen als Nebenwirkung des Fixes
 -----------------------------------------------
 a) Der Anstieg um stepSoC erfolgt um 00:00 statt abends. Die Batterie hat den ganzen Tag, um ihn zu erreichen.
-   Wie ChargeMgmt/smartPower die Ladeanforderung dann zeitlich umsetzt (PV oder Netz), habe ich nicht geprüft.
-b) Der careCycle verkürzt sich faktisch um 0-1 Tag. Im Nachbau erreicht die Batterie maxSoc bei jeder
-   Tick-Uhrzeit am Vortag des Fristdatums (Zeile "B mit n-1" in Abschnitt 4).
-c) Beim Einspielen springt das Target einmalig auf den neuen Tageswert. Im Fall des Users z.B. am 05.12.
-   tagsüber sofort auf 85 % (bisher wäre der Wechsel erst um 16:59 erfolgt, davor stand das Target auf upSoC).
-d) Meldung "calc care SoC postponed" im Debug-Log vor Mittag bedeutet weiterhin die gewollte Freigabe
-   (Szenario 6), keinen Fehler.
+b) Der careCycle verkürzt sich faktisch um 0-1 Tag. 
+c) Beim Einspielen springt das Target einmalig auf den neuen Tageswert.
+d) Meldung "calc care SoC postponed" im Debug-Log vor Mittag bedeutet weiterhin die gewollte Freigabe, keinen Fehler.
    
 
 - **Neu:**
