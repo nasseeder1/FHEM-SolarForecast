@@ -15912,8 +15912,8 @@ sub _batSocTarget {
           #################################
           writeToHistory ( { paref => $paref, key => 'batsetsoc'.$bn, val => $lowSoc, day => $day, hour => 99 } );
                     
-          storeReading   ($name, 'Battery_OptimumBaseSoC_'.$bn, $lowSoc.' %');
-          storeReading   ($name, 'Battery_ChargeRequest_'.$bn, 0);
+          storeReading ($name, 'Battery_OptimumBaseSoC_'.$bn, $lowSoc.' %');
+          storeReading ($name, 'Battery_ChargeRequest_'.$bn, 0);
 
           next;
       }
@@ -16944,15 +16944,22 @@ sub __batChargeOptTargetPower {
               $diff = $hsurp->{$hod}{speff};                                                                     # Verbrauch
 
               if ($nhr eq '00') {
-                  $diff                = $diff / 60 * (60 - int $minute);                                        # aktuelle (Rest)-Stunde -> zeitgewichteter Ladungsabfluß
+                  my $gridreq          = ReadingsNum ($name, 'Battery_ChargeRequest_'.$sbn, 0);                  # Anforderungsladung: SoC unter Battery_OptimumBaseSoC
+				  my $surpMeasured     = ReadingsNum ($name, 'Current_Surplus',             0);                  # aktueller PV-Überschuß in W
+				  $diff                = $diff / 60 * (60 - int $minute);                                        # aktuelle (Rest)-Stunde -> zeitgewichteter Ladungsabfluß
                   $otp->{$sbn}{ratio}  = 0;
                   $otp->{$sbn}{target} = ___batApplySocAreas ( { name       => $name,
-                                                                 target     => $bpinmax,                         # Ladeleistung zur Einordnung
-                                                                 soc        => $csocwh,                          # aktueller SoC in Wh
-                                                                 low        => $lowSocwh,                        # lowSoC in Wh
-                                                                 lowph      => $bpinreduced,                     # Ladeleistung bei SoC < lowSoC
-                                                                 barrier    => $barrierSocWh,                    # Barriere SoC in Wh
-                                                                 barrierPar => $barrierPar,                      # Aktionsparameter im Barriere SoC Bereich
+                                                                 target     => $bpinmax,                         		# Ladeleistung zur Einordnung
+                                                                 target     => ($gridreq 
+																               ? ($surpMeasured 
+																			      ? max($surpMeasured, $bpinreduced) 
+																				  : $bpinreduced)
+																			   : $bpinmax),								# Anforderungsladung -> reduzierte Ladeleistung oder Überschußleistung, sonst bpinmax
+																 soc        => $csocwh,                          		# aktueller SoC in Wh
+                                                                 low        => $lowSocwh,                        		# lowSoC in Wh
+                                                                 lowph      => $bpinreduced,                     		# Ladeleistung bei SoC < lowSoC
+                                                                 barrier    => $barrierSocWh,                    		# Barriere SoC in Wh
+                                                                 barrierPar => $barrierPar,                      		# Aktionsparameter im Barriere SoC Bereich
                                                                  bpinmax    => $bpinmax
                                                                }
                                                              );
@@ -43503,9 +43510,10 @@ to ensure that the system configuration is correct.
            <tr><td>                  </td><td>                                                                                                              </td></tr>
            <tr><td> <b>pinmax</b>    </td><td>the maximum possible charging power in watts (optional)                                                       </td></tr>
            <tr><td>                  </td><td>                                                                                                              </td></tr>
-           <tr><td> <b>pinreduced</b></td><td>The reduced charging power in watts (optional). The value is set in Reading Battery_ChargeOptTargetPower_XX   </td></tr>
-           <tr><td>                  </td><td>if the calculated charging power falls below this value or the SoC <= lowSoC.                                 </td></tr>
-           <tr><td>                  </td><td>This means that the value can also be applied in the case of demand charging from the public grid.            </td></tr>
+           <tr><td> <b>pinreduced</b></td><td>The reduced charging power in watts (optional). The value is set in the Battery_ChargeOptTargetPower_XX       </td></tr>
+           <tr><td>                  </td><td>reading when the calculated charging power falls below this value, the SoC is < lowSoC, or a                  </td></tr>
+		   <tr><td>                  </td><td>charging request (SoC < Battery_OptimumBaseSoC_XX) exists without PV surplus in the current hour.             </td></tr>
+           <tr><td>                  </td><td>Thus, the value can also be applied in the case of on-demand charging from the public grid.                   </td></tr>
            <tr><td>                  </td><td>                                                                                                              </td></tr>
            <tr><td> <b>poutmax</b>   </td><td>the maximum possible discharge power in watts (optional)                                                      </td></tr>
            <tr><td>                  </td><td>                                                                                                              </td></tr>
@@ -46713,7 +46721,8 @@ die ordnungsgemäße Anlagenkonfiguration geprüft werden.
            <tr><td> <b>pinmax</b>    </td><td>die maximal mögliche Ladeleistung in Watt (optional)                                                     </td></tr>
            <tr><td>                  </td><td>                                                                                                         </td></tr>
            <tr><td> <b>pinreduced</b></td><td>Die reduzierte Ladeleistung in Watt (optional). Der Wert wird im Reading Battery_ChargeOptTargetPower_XX </td></tr>
-           <tr><td>                  </td><td>gesetzt wenn die kalkulierte Ladeleistung unter diesen Wert fällt oder der SoC <= lowSoC beträgt.        </td></tr>
+           <tr><td>                  </td><td>gesetzt wenn die kalkulierte Ladeleistung unter diesen Wert fällt, der SoC < lowSoC beträgt oder eine    </td></tr>
+		   <tr><td>                  </td><td>Ladeanforderung (SoC < Battery_OptimumBaseSoC_XX) ohne PV-Überschuß in der aktuellen Stunde besteht.     </td></tr>
            <tr><td>                  </td><td>Somit kann der Wert auch im Fall der Anforderungsladung aus dem öffentlichen Netz zur Anwendung kommen.  </td></tr>
            <tr><td>                  </td><td>                                                                                                         </td></tr>
            <tr><td> <b>poutmax</b>   </td><td>die maximal mögliche Entladeleistung in Watt (optional)                                                  </td></tr>

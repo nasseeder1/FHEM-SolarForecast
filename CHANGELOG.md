@@ -42,6 +42,14 @@ d) Meldung "calc care SoC postponed" im Debug-Log vor Mittag bedeutet weiterhin 
 - **Neu:**
   * das ctrlDebug Element 'batteryManagement' ist aufgeteilt in 'batterySocManagement' und 'batteryLoadManagement'.
     Dadurch können beide Grundfunktionen des Batteriemanagements getrennt untersucht werden.
+	
+- **Änderung:**
+  * Batteriemanagement: Bei Ladeanforderung (Reading Battery_ChargeRequest_XX=1) UND aktueller SoC < Battery_OptimumBaseSoC_XX 
+    wird Battery_ChargeOptTargetPower_XX auf den aktuell vorhandenen Überschuß oder den Schlüsselwert setupBatteryDevXX -> pinreduced
+	gesetzt, je nachdem welcher beider Werte höher ist. 
+	Durch diese Logik wird verhindert, dass bei einer Zwangsbeladung aus dem Netz der Bezug automatisch mit der maximal möglichen 
+	Ladeleistung erfolgt. Vielmehr soll in diesem Fall die Annäherung an Battery_OptimumBaseSoC_XX sanft unter Einsatz minimalen
+    Netz-Leistungsbezug erfolgen.	
    
 
 ## [v2.14.0]
