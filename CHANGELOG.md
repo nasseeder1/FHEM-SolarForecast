@@ -8,7 +8,7 @@ xx.xx.xxxx Rev. xxxxx
 
 
 ## [v2.15.0]
-05.12.2026 Rev. xxxxx
+06.12.2026 Rev. xxxxx
 
 Batterie-Lademanagement: Ungeplanter Rückfall auf upSoC um Mitternacht
 
@@ -29,14 +29,14 @@ betroffen, weil das Zeitfenster dann sehr kurz ist.
 
 Verhaltensänderungen als Nebenwirkung des Fixes
 -----------------------------------------------
-a) Der Anstieg um stepSoC erfolgt um 00:00 statt abends. Die Batterie hat den ganzen Tag, um ihn zu erreichen.
+a) Der tägliche Anstieg um stepSoC erfolgt um 00:00 Uhr (bisher zu einer von der letzten maxSoC-Erreichung abhängigen Uhrzeit).
 b) Der careCycle verkürzt sich faktisch um 0-1 Tag. 
 c) Beim Einspielen springt das Target einmalig auf den neuen Tageswert.
 d) Meldung "calc care SoC postponed" im Debug-Log vor Mittag bedeutet weiterhin die gewollte Freigabe, keinen Fehler.
    
 
 - **Neu:**
-  * das ctrlDebug Element 'batteryManagement' ist aufgeteilt in 'batterySocManagement' und 'batteryLoadManagement'.
+  * das ctrlDebug Element 'batteryManagement' ist aufgeteilt in 'batterySocManagement' und 'batteryChargeManagement'.
     Dadurch können beide Grundfunktionen des Batteriemanagements getrennt untersucht werden.
 	
 - **Änderung:**
