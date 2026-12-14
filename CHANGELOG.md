@@ -8,7 +8,7 @@ xx.xx.xxxx Rev. xxxxx
 
 
 ## [v2.15.0]
-06.12.2026 Rev. xxxxx
+06.12.2026 Rev. 31996
 
 Batterie-Lademanagement: Ungeplanter Rückfall auf upSoC um Mitternacht
 
