@@ -6,6 +6,48 @@ Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 xx.xx.xxxx Rev. xxxxx
 
 
+
+## [v2.15.0]
+06.12.2026 Rev. 31996
+
+Batterie-Lademanagement: Ungeplanter Rückfall auf upSoC um Mitternacht
+
+Ursache (aus den Logs belegt)
+-----------------------------
+Zwei Zähler laufen zeitversetzt:
+  - Das vorläufige Target (Step 1) = batsetsoc des Vortages + stepSoc. Es springt um Mitternacht.
+  - careSoc = maxSoc - days2care * stepSoc. days2care springt zu der Uhrzeit, zu der die Batterie zuletzt
+    maxSoC erreicht hat (hier ca. 16:59), nicht um Mitternacht.
+
+Zwischen Mitternacht und diesem Zeitpunkt gilt deshalb immer: vorläufiges Target = careSoc + stepSoc.
+Dann liefert der Pflege-Block docare=0 (careSoc >= target ist falsch), und Step 4 klammert das Target auf
+upSoC. Damit wird sogar der Pflege-Plan (careSoc) unterschritten.
+Das ist also kein reines Mitternachtsproblem: Das Target liegt täglich von 00:00 bis zum days2care-Wechsel
+(hier ca. 17:00) auf upSoC und springt dann auf den Pflegewert. Die Batterie wird tagsüber entladen und
+anschließend zwangsgeladen. Vermutung (nicht belegt): Wer maxSoC kurz nach Mitternacht erreicht, ist weniger
+betroffen, weil das Zeitfenster dann sehr kurz ist.
+
+Verhaltensänderungen als Nebenwirkung des Fixes
+-----------------------------------------------
+a) Der tägliche Anstieg um stepSoC erfolgt um 00:00 Uhr (bisher zu einer von der letzten maxSoC-Erreichung abhängigen Uhrzeit).
+b) Der careCycle verkürzt sich faktisch um 0-1 Tag. 
+c) Beim Einspielen springt das Target einmalig auf den neuen Tageswert.
+d) Meldung "calc care SoC postponed" im Debug-Log vor Mittag bedeutet weiterhin die gewollte Freigabe, keinen Fehler.
+   
+
+- **Neu:**
+  * das ctrlDebug Element 'batteryManagement' ist aufgeteilt in 'batterySocManagement' und 'batteryChargeManagement'.
+    Dadurch können beide Grundfunktionen des Batteriemanagements getrennt untersucht werden.
+	
+- **Änderung:**
+  * Batteriemanagement: Bei Ladeanforderung (Reading Battery_ChargeRequest_XX=1) UND aktueller SoC < Battery_OptimumBaseSoC_XX 
+    wird Battery_ChargeOptTargetPower_XX auf den aktuell vorhandenen Überschuß oder den Schlüsselwert setupBatteryDevXX -> pinreduced
+	gesetzt, je nachdem welcher beider Werte höher ist. 
+	Durch diese Logik wird verhindert, dass bei einer Zwangsbeladung aus dem Netz der Bezug automatisch mit der maximal möglichen 
+	Ladeleistung erfolgt. Vielmehr soll in diesem Fall die Annäherung an Battery_OptimumBaseSoC_XX sanft unter Einsatz minimalen
+    Netz-Leistungsbezug erfolgen.	
+   
+
 ## [v2.14.0]
 03.12.2026 Rev. 31952
 
