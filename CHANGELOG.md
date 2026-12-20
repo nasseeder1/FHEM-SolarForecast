@@ -2,9 +2,19 @@
 
 Alle nennenswerten Änderungen an diesem Modul werden hier dokumentiert.
 
-## [unreleased]
+## [vx.x.x]
 xx.xx.xxxx Rev. xxxxx
 
+
+
+## [v2.15.1]
+20.12.2026 Rev. xxxxx
+
+- **Fix:**
+  * Die Legacy-Verbrauchsprognose berücksichtigt bei consForecastIdentWeekdays=1 für Stunden des Folgetags nun das 
+    historische Profil des morgigen Wochentags. Zuvor wurde bis zum Tageswechsel das Profil des aktuellen Wochentags verwendet. 
+	Dadurch werden conlegfc und die darauf basierenden Verbrauchsprognosen für morgen bereits vor Mitternacht mit dem 
+	passenden Wochentagsprofil berechnet.
 
 
 ## [v2.15.0]
