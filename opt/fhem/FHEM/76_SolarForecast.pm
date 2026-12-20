@@ -20710,10 +20710,10 @@ sub __exincl_from_pvHistory {
 
                           if ($rt >= $plson && $rt <= $plsoff) {
                               my $plancon = defined $data{$name}{consumers}{$c}{epiecAVG}{$epiecelem}
-                                            ? $data{$name}{consumers}{$c}{epiecAVG}{$epiecelem}
-                                            : defined $data{$name}{consumers}{$c}{epieces}{$lap}
-                                            ? $data{$name}{consumers}{$c}{epieces}{$lap}
-                                            : 0;
+                                          ? $data{$name}{consumers}{$c}{epiecAVG}{$epiecelem}
+                                          : defined $data{$name}{consumers}{$c}{epieces}{$lap}
+                                          ? $data{$name}{consumers}{$c}{epieces}{$lap}
+                                          : 0;
 
                               if (defined $plancon) {
                                   $usage->{nxt}{$hod}{plancon} += $plancon;
