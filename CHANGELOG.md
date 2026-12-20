@@ -13,7 +13,7 @@ xx.xx.xxxx Rev. xxxxx
 
 
 ## [v2.15.1]
-20.12.2026 Rev. xxxxx
+20.12.2026 Rev. 32033
 
 - **Fix:**
   * Die Legacy-Verbrauchsprognose berücksichtigt bei consForecastIdentWeekdays=1 für Stunden des Folgetags nun das 
