@@ -32,3 +32,6 @@
 4|SV|1
 4|DE|Ab dem 15.12. ca. 08:15 wird die Version 2.15.0 ausgeliefert. Problemlösung Batterie-Lademanagement: Ungeplanter Rückfall auf upSoC um Mitternacht. Das komplette Changelog der Version enthält dieser <html><a href='https://forum.fhem.de/index.php?msg=1372693' target='_blank'>Beitrag</a></html>.
 4|EN|Version 2.15.0 will be released starting on December 15 at approximately 8:15 a.m. Battery charging management issue resolved: Unplanned rollback to upSoC at midnight. The complete changelog for this version is available in this <html><a href=‘https://forum.fhem.de/index.php?msg=1372693’ target=‘_blank’>post</a></html>.
+5|SV|1
+5|DE|Ab dem 21.12. ca. 08:15 wird die Version 2.15.2 ausgeliefert. Inhalt sind Änderungen in der Legacy-Verbrauchsprognose. Siehe diesen <html><a href='https://forum.fhem.de/index.php?msg=1373469' target='_blank'>Beitrag</a></html>.
+5|EN|
