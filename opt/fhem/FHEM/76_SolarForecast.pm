@@ -1,5 +1,5 @@
 ########################################################################################################################
-# $Id: 76_SolarForecast.pm 31954 2026-12-04 14:19:10Z DS_Starter $
+# $Id: 76_SolarForecast.pm 31996 2026-12-14 11:34:26Z DS_Starter $
 #########################################################################################################################
 #       76_SolarForecast.pm
 #
@@ -72,7 +72,7 @@ use MIME::Base64;
 
 # Versions History intern
 my %vNotesIntern = (
-  "2.15.0" => "06.12.2026  Hinweis: nur noch Fortschreibung der Version, Tracking der Änderungen in Changelog.md ",
+  "2.15.1" => "20.12.2026  Hinweis: nur noch Fortschreibung der Version, Tracking der Änderungen in Changelog.md ",
   "0.1.0"  => "09.12.2020  initiale Version "
 );
 
@@ -20450,10 +20450,14 @@ sub _calcConsForecast_legacy {
   for my $nh (sort keys %{ $data{$name}{nexthours} }) {
       my $isToday  = NexthoursVal ($name, $nh, 'today', 0);
       my $hod      = NexthoursVal ($name, $nh, 'hourofday', undef);
-      my $nhn      = (split 'NextHour', $nh)[1];
-      my $u        = $usage->{nxt}{$hod};                                                           # Kurzreferenz
-      my $con_base = $u->{con} // 0;                                                                # Basiswert lesen, NICHT modifizieren
-      my $conraw   = $con_base;
+      my $nhn      = (split 'NextHour', $nh)[1];     
+      my $u        = $usage->{nxt}{$hod};   														# Kurzreferenz
+
+      my $con_base = ($isToday																		# v2.15.1
+                     ? $u->{con}
+                     : ($usage->{tomh}{$hod}{con} // $u->{con})) // 0;	                            # Für tomorrow-Stunden das Profil des Folgetags verwenden. Fehlt dafür ein Wert, auf das bisherige nxt-Profil zurückfallen.  
+	  
+	  my $conraw   = $con_base;
 
       my ($msg1, $msg2, $msg3, $msg4) = ('', '', '', '');
 
@@ -20539,25 +20543,25 @@ sub __readConFromCircular {
   my $lct        = $paref->{lct};
   my $dayname    = $paref->{dayname};
   my $tomdayname = $paref->{tomdayname};
-  my $cofciwd    = $paref->{cofciwd};                               # consForecastIdentWeekdays (default: 0)
-  my $usage      = $paref->{usage};                                 # Referenz von %usage
-  my $ncds       = $paref->{ncds};                                  # consForecastIdentWeekdays ? consForecastLastDays * 7 : consForecastLastDays
-  my $nhist      = $paref->{nhist};                                 # Anzahl vorhandener Tage in pvHistory
+  my $cofciwd    = $paref->{cofciwd};                               				# consForecastIdentWeekdays (default: 0)
+  my $usage      = $paref->{usage};                                 				# Referenz von %usage
+  my $ncds       = $paref->{ncds};                                  				# consForecastIdentWeekdays ? consForecastLastDays * 7 : consForecastLastDays
+  my $nhist      = $paref->{nhist};                                 				# Anzahl vorhandener Tage in pvHistory
 
   my (@conhtod, @conhtom);
 
-  my $con_all_ref = $data{$name}{circular}{$hod}{con_all} // {};    # Sichere Referenzen holen (verhindert Autovivification)
+  my $con_all_ref = $data{$name}{circular}{$hod}{con_all} // {};    				# Sichere Referenzen holen (verhindert Autovivification)
 
-  if ($cofciwd) {                                                   # --- nur Stunde eines bestimmten Wochentags (Mo...So) einbeziehen
+  if ($cofciwd) {                                                   				# --- nur Stunde eines bestimmten Wochentags (Mo...So) einbeziehen
       if (my $tod_arr = $con_all_ref->{$dayname}) {
           push @conhtod, @$tod_arr if @$tod_arr;
       }
       
-      if (my $tom_arr = $con_all_ref->{$tomdayname}) {              # für den nächsten Tag
+      if (my $tom_arr = $con_all_ref->{$tomdayname}) {              				# für den nächsten Tag
           push @conhtom, @$tom_arr if @$tom_arr;
       }
   }
-  else {                                                            # --- alle aufgezeichneten Wochentage in der Stunde berücksichtigen
+  else {                                                            				# --- alle aufgezeichneten Wochentage in der Stunde berücksichtigen
       my $mix = 0;
       
       for my $dy (keys %$con_all_ref) {
@@ -20572,7 +20576,7 @@ sub __readConFromCircular {
 
               if (defined $val) {
                   push @conhtod, $val;
-                  push @conhtom, $val;                              # V2.5.1
+                  push @conhtom, $val;                              
               }
           }
       }
@@ -20592,31 +20596,41 @@ sub __readConFromCircular {
                   ? round0 (avgArray    (\@conhtod, $hnumtod))
                   : round0 (medianArray (\@conhtod));
 
-      $usage->{nxt}{$hod}{con} = $hcontod;                          # prognostizierter Verbrauch der Stunde hh (Hour of Day)
+      $usage->{nxt}{$hod}{con} = $hcontod;                          				# prognostizierter Verbrauch der Stunde hh (Hour of Day)
       $usage->{nxt}{$hod}{num} = $hnumtod;
 
       # --- mit consForecastLastDays = 0
-      if ($fcld == 0) {                                             # Prognose aus hist. Tagen für Stunde löschen wenn keine Integration historischer Tage gewünscht
+      if ($fcld == 0) {                                             				# Prognose aus hist. Tagen für Stunde löschen wenn keine Integration historischer Tage gewünscht
           $usage->{nxt}{$hod}{con} = 0;
           $usage->{nxt}{$hod}{num} = 1;
       }
   }
 
-  if ($hnumtom) {
+  if ($hnumtom) {	  
       # --- Stunden des nächsten Tages
-      if ($fcld != 0) {
-          if ($fcld > 0 && $hnumtom > $fcld) {
-              splice @conhtom, 0, ($hnumtom - $fcld);
-              $hnumtom = scalar @conhtom;
+      if ($hnumtom) {
+          if ($fcld != 0) {
+              if ($fcld > 0 && $hnumtom > $fcld) {
+                  splice @conhtom, 0, ($hnumtom - $fcld);
+                  $hnumtom = scalar @conhtom;
+              }
+
+              my $hcontom = ($ncds <= $nhist)
+                          ? round0 (avgArray    (\@conhtom, $hnumtom))
+                          : round0 (medianArray (\@conhtom));
+
+              $usage->{tom}{con}       += $hcontom;          						# Tagessumme prognostizierter Verbrauch morgen
+              $usage->{tom}{num}       += $hnumtom;
+              $usage->{tomh}{$hod}{con} = $hcontom;    								# Stundenwert morgen
           }
-
-          my $hcontom = ($ncds <= $nhist)
-                      ? round0 (avgArray    (\@conhtom, $hnumtom))
-                      : round0 (medianArray (\@conhtom));
-
-          $usage->{tom}{con} += $hcontom;                           # Summe prognostizierter Verbrauch des Tages
-          $usage->{tom}{num} += $hnumtom;
+          else {
+              $usage->{tomh}{$hod}{con} = 0;           								# fcld=0: Historie ignorieren
+          }
       }
+	  
+      # Auch ohne historische Treffer muss fcld=0 den bekannten Nullwert
+      # liefern. Damit bleibt das Verhalten konsistent zu usage->{nxt}.
+      $usage->{tomh}{$hod}{con} = 0 if ($fcld == 0 && !defined $usage->{tomh}{$hod}{con});
   }
 
 return;
