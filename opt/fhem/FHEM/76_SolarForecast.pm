@@ -20453,7 +20453,7 @@ sub _calcConsForecast_legacy {
       my $nhn      = (split 'NextHour', $nh)[1];     
       my $u        = $usage->{nxt}{$hod};   														# Kurzreferenz
 
-      my $con_base = ($isToday
+      my $con_base = ($isToday																		# v2.15.1
                      ? $u->{con}
                      : ($usage->{tomh}{$hod}{con} // $u->{con})) // 0;	                            # Für tomorrow-Stunden das Profil des Folgetags verwenden. Fehlt dafür ein Wert, auf das bisherige nxt-Profil zurückfallen.  
 	  
@@ -20606,22 +20606,7 @@ sub __readConFromCircular {
       }
   }
 
-  if ($hnumtom) {
-      # --- Stunden des nächsten Tages
-      if ($fcld != 0) {
-          if ($fcld > 0 && $hnumtom > $fcld) {
-              splice @conhtom, 0, ($hnumtom - $fcld);
-              $hnumtom = scalar @conhtom;
-          }
-
-          my $hcontom = ($ncds <= $nhist)
-                      ? round0 (avgArray    (\@conhtom, $hnumtom))
-                      : round0 (medianArray (\@conhtom));
-
-          $usage->{tom}{con} += $hcontom;                           				# Summe prognostizierter Verbrauch des Tages
-          $usage->{tom}{num} += $hnumtom;
-      }
-	  
+  if ($hnumtom) {	  
       # --- Stunden des nächsten Tages
       if ($hnumtom) {
           if ($fcld != 0) {
@@ -20634,7 +20619,7 @@ sub __readConFromCircular {
                           ? round0 (avgArray    (\@conhtom, $hnumtom))
                           : round0 (medianArray (\@conhtom));
 
-              $usage->{tom}{con}       += $hcontom;          						# Tagessumme morgen
+              $usage->{tom}{con}       += $hcontom;          						# Tagessumme prognostizierter Verbrauch morgen
               $usage->{tom}{num}       += $hnumtom;
               $usage->{tomh}{$hod}{con} = $hcontom;    								# Stundenwert morgen
           }
@@ -20645,7 +20630,7 @@ sub __readConFromCircular {
 	  
       # Auch ohne historische Treffer muss fcld=0 den bekannten Nullwert
       # liefern. Damit bleibt das Verhalten konsistent zu usage->{nxt}.
-      $usage->{tomh}{$hod}{con} = 0 if ($fcld == 0 && !defined $usage->{tomh}{$hod}{con})
+      $usage->{tomh}{$hod}{con} = 0 if ($fcld == 0 && !defined $usage->{tomh}{$hod}{con});
   }
 
 return;
