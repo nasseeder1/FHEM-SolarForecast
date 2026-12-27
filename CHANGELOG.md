@@ -7,9 +7,13 @@ xx.xx.xxxx Rev. xxxxx
 
 
 
-## [vx.x.x]
-xx.xx.xxxx Rev. xxxxx
+## [v2.15.3]
+27.12.2026 Rev. 32092
 
+- **Fix:**
+  * exconfc=1 wirkt in der Legacy-Prognose jetzt auch mit consForecastIdentWeekdays=1 und kleinem consForecastLastDays.
+  * erweiterte Behandlung von Consumern mit exconfc=1.
+  * Today_CONdeviation vergleicht Prognose und Ist auf gleicher Basis.
 
 
 ## [v2.15.2]
