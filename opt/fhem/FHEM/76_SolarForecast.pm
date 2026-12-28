@@ -72,7 +72,7 @@ use MIME::Base64;
 
 # Versions History intern
 my %vNotesIntern = (
-  "2.15.4" => "28.12.2026  Hinweis: nur noch Fortschreibung der Version, Tracking der Änderungen in Changelog.md ",
+  "2.16.0" => "28.12.2026  Hinweis: nur noch Fortschreibung der Version, Tracking der Änderungen in Changelog.md ",
   "0.1.0"  => "09.12.2020  initiale Version "
 );
 
@@ -9316,7 +9316,8 @@ sub _attrgraphicControl {                ## no critic "not used"
       headerShowEnv     => { comp => '.*',                                                             act => 1 },
       hourCount         => { comp => '([4-9]|1[0-9]|2[0-4])',                                          act => 0 },
       hourStyle         => { comp => ':(0{1,2})',                                                      act => 0 },
-      layoutType        => { comp => '(single|double|diff)',                                           act => 0 },
+      layoutType        => { comp => '(single|double|diff|side)',                                      act => 0 },
+      daySeparator      => { comp => '(0|1)',                                                          act => 0 },
       scaleMode         => { comp => '(?:[1-3]:(?:log|lin|staple))(?:,(?:[1-3]:(?:log|lin|staple)))*', act => 0 },
       showDiff          => { comp => '(?:[1-3]:(?:top|bottom))(?:,(?:[1-3]:(?:top|bottom)))*',         act => 0 },
       spaceSize         => { comp => '\d+',                                                            act => 0 },
@@ -24472,7 +24473,7 @@ sub _beamGraphicRemainingHours {
   my $hbsocs;
 
   my $hash     = $defs{$name};
-  my $maxVal   = $hfcg->{0}{beam1};                                                                     # Startwert
+  my $maxVal   = $hfcg->{0}{beam1} > $hfcg->{0}{beam2} ? $hfcg->{0}{beam1} : $hfcg->{0}{beam2};         # Startwert
   my $maxStVal = $hfcg->{0}{beam1} + $hfcg->{0}{beam2};                                                 # Start Staplewert
   my $maxDif   = $hfcg->{0}{diff};                                                                      # für Typ diff
   my $minDif   = $hfcg->{0}{diff};                                                                      # für Typ diff
@@ -24917,10 +24918,11 @@ sub _beamGraphic {
       $ret .= "<tr class='$htr{$m}{cl}'><td class='solarfc'></td>";
 
       my $ii = 0;
+      my $lastday;
 
       for my $i (0..($maxhours * 2) - 1) {                                                                      # gleiche Bedingung wie oben
           next if(__dontNightshowSkipSync ($name, $paref, $i));
-
+		  
           $ii++;                                                                                                # wieviele Stunden haben wir bisher angezeigt ?
           last if($ii > $maxhours || $ii > $barcount);                                                          # vorzeitiger Abbruch
 
@@ -24932,7 +24934,8 @@ sub _beamGraphic {
                      $val;                                                                                      # negative Zahlen in Fettschrift, 0 aber ohne +
           }
 
-          $ret .= "<td class='solarfc' style='vertical-align:middle; text-align:center;'>$val</td>";
+          my $sep = __daySeparatorStyle ($paref, $i, \$lastday);
+          $ret   .= "<td class='solarfc' style='vertical-align:middle; text-align:center;$sep'>$val</td>";
       }
 
       $ret .= "<td class='solarfc'></td></tr>";                                                                 # freier Platz am Ende
@@ -24942,6 +24945,7 @@ sub _beamGraphic {
 
   my $ii   = 0;
   my $mbdf = 0;
+  my $lastday;
 
   for my $i (0..($maxhours * 2) - 1) {                                                                          # gleiche Bedingung wie oben
       next if(__dontNightshowSkipSync ($name, $paref, $i));
@@ -25074,7 +25078,8 @@ sub _beamGraphic {
       # das \n erleichtert das lesen des Seitenquelltext beim debugging
       # vertical-align:bottom damit alle Balken und Ausgaben wirklich auf der gleichen Grundlinie sitzen
 
-      $ret .="<td style='text-align: center; padding-left:1px; padding-right:1px; margin:0px; vertical-align:bottom; padding-top:0px'>\n";
+      my $sep = __daySeparatorStyle ($paref, $i, \$lastday);
+      $ret .="<td style='text-align: center; padding-left:1px; padding-right:1px; margin:0px; vertical-align:bottom; padding-top:0px;$sep'>\n";
 
       $z1 /= 10;                                                                                                    # freier der Raum über den Balken
       $z1  = $z1 < 20 ? 20 : $z1;
@@ -25147,6 +25152,35 @@ sub _beamGraphic {
               $ret .= "<td align='center' class='solarfc' $style2 $titz3>".$v;
               $ret .= "</td></tr>";
           }
+      }
+	  
+      if ($lotype eq 'side') {                                                                                  # Balken nebeneinander
+          my $bw = int ($paref->{width} / 2);                                                                   # Breite je Teilbalken
+
+          $ret .= "<table width='100%' height='100%'>\n";                                                       # bleibt offen für Uhrzeit etc.
+          $ret .= "<tr class='$htr{$m}{cl}'><td class='solarfc' style='padding:0px; vertical-align:bottom;'>";
+          $ret .= "<table style='margin:0 auto; border-collapse:collapse;'><tr>";
+
+          for my $bar (['beam1', $colorb1], ['beam2', $colorb2]) {
+              my ($beam, $color) = @$bar;
+              my $v  = $hfcg->{$i}{$beam};
+              my $px = 0;
+
+              if ($v > 0) {
+                  $px = __normBeamHeight ( { val => $v, maxVal => $maxVal, height => $height, ground => 0, scalemode => $scm } );
+                  $px = 1 if($px < 1);
+              }
+
+              my $label = $v ? normBeamWidth ($paref, $beam, $i, $beam) : '&nbsp;';
+              my $title = $hfcg->{$i}{$beam.'txt'};
+
+              $ret .= qq{<td title="$title" style='padding:0px 1px 0px 0px; vertical-align:bottom; text-align:center;'>};
+              $ret .= "<div style='font-size:85%;'>$label</div>";
+              $ret .= "<div class='odd' style='width:${bw}px; height:${px}px; margin:0 auto; background-color:#$color;'></div>";
+              $ret .= "</td>";
+          }
+
+          $ret .= "</tr></table></td></tr>";
       }
 
       if ($lotype eq 'diff') {                                                                                  # Type diff
@@ -25251,6 +25285,23 @@ return $ret;
 }
 
 ############################################################################################
+#       Senkrechte Linie als Tagesseparator
+############################################################################################
+sub __daySeparatorStyle {
+  my ($paref, $i, $rlast) = @_;
+
+  return '' if(!CurrentVal ($paref->{name}, 'daySeparator', 0));
+
+  my $day = $paref->{hfcg}{$i}{day_str};
+  return '' if(!defined $day);
+
+  my $change = defined $$rlast && int($day) != int($$rlast);                     # Tageswechsel zur vorigen Spalte ?
+  $$rlast    = $day;
+
+return $change ? ' border-left:2px solid; padding-left:6px;' : '';
+}
+
+############################################################################################
 #  liefert Signal ob Werte angezeigt werden sollen obwohl
 #  die Nachtstunden nicht angezeigt werden sowie die
 #  bei Synchronisation der nachfolgenden Balkendiagramm-Ebenen
@@ -25272,8 +25323,8 @@ sub __dontNightshowSkipSync {
   if ($paref->{skip}{$i} && !$paref->{noSkip}{$i}) {
      $skip = 1 if($paref->{layersync});                                           # Anwendung bei Zeitsynchronisation zwischen Ebene 1 und den folgenden Balkengrafikebenen
   }
-  elsif (!$paref->{show_night}      && !$paref->{hfcg}{$i}{don} &&
-         !$paref->{hfcg}{$i}{beam1} && !$paref->{hfcg}{beam2}   &&
+  elsif (!$paref->{show_night}      && !$paref->{hfcg}{$i}{don}   &&
+         !$paref->{hfcg}{$i}{beam1} && !$paref->{hfcg}{$i}{beam2} &&
          !$paref->{noSkip}{$i}) {
 
       $paref->{skip}{$i} = 1 if($paref->{layersync});                             # Anwendung bei Zeitsynchronisation zwischen Ebene 1 und den folgenden Balkengrafikebenen
@@ -25338,6 +25389,7 @@ sub __weatherOnBeam {
   $ret    .= "<tr class='$htr{$m}{cl}'><td class='solarfc'></td>";                                           # freier Platz am Anfang
 
   my $ii  = 0;
+  my $lastday;
 
   for my $i (0..($maxhours * 2) - 1) {
       last if (!defined ($hfcg->{$i}{weather}));
@@ -25380,7 +25432,8 @@ sub __weatherOnBeam {
           debugLog ($paref, "graphic", qq{ERROR - the icon "$weather_ids{$hfcg->{$i}{weather}}{icon}.svg" not found. Please check attribute "iconPath" of your FHEMWEB instance and/or update your FHEM software});
       }
 
-      $ret .= "<td title='$title' class='solarfc' width='$width' style='margin:1px; vertical-align:middle align:center; padding-bottom:1px;'>$val</td>";
+      my $sep = __daySeparatorStyle ($paref, $i, \$lastday);
+      $ret   .= "<td title='$title' class='solarfc' width='$width' style='margin:1px; vertical-align:middle align:center; padding-bottom:1px;$sep'>$val</td>";
   }
 
   $ret .= "<td class='solarfc'></td></tr>";                                                                  # freier Platz am Ende der Icon Zeile
@@ -25420,6 +25473,7 @@ sub __batteryOnBeam {
 
       $ret  .= "<tr class='$htr{$m}{cl}'><td class='solarfc'></td>";                                  # freier Platz am Anfang
       my $ii = 0;
+      my $lastday;
 
       for my $i (0..($maxhours * 2) - 1) {
           my $skip = __dontNightshowSkipSync ($name, $paref, $i);
@@ -25488,7 +25542,8 @@ sub __batteryOnBeam {
               $image .= '</div></div>';
           }
 
-          $ret .= "<td title='$title' class='solarfc' width='$width' style='margin:1px; vertical-align:middle align:center; padding-bottom:1px;'>$image</td>";
+          my $sep = __daySeparatorStyle ($paref, $i, \$lastday);
+          $ret   .= "<td title='$title' class='solarfc' width='$width' style='margin:1px; vertical-align:middle align:center; padding-bottom:1px;$sep'>$image</td>";
 
           debugLog ($paref, 'graphic', "Battery $bn pos >$i< day: $day_str, time: $time_str, Power ('-' = out): ".(defined $bpower ? $bpower : 'undef').
                                        " W, Rcmd: ".(defined $hfcg->{$i}{'rcdchargebat'.$bn} ? $hfcg->{$i}{'rcdchargebat'.$bn} : 'undef').
@@ -43236,9 +43291,12 @@ to ensure that the system configuration is correct.
             <tr><td>                            </td><td><b>:00</b>     - Hours and minutes in two digits, e.g. 10:00                                                                              </td></tr>
             <tr><td>                            </td><td><b>:0</b>      - Hours and minutes in single digits, e.g. 8:0                                                                             </td></tr>
             <tr><td>                            </td><td>                                                                                                                                          </td></tr>
+            <tr><td> <b>daySeparator</b>        </td><td><b>1</b> - visual separation of the bar chart at the change of day (default: 0) 														   </td></tr>
+            <tr><td>                            </td><td> 																																		   </td></tr>
             <tr><td> <b>layoutType</b>          </td><td>Layout der Balkengrafik. Der darzustellende Inhalt der Balken wird durch die Attribute <b>graphicBeamXContent</b> bestimmt.               </td></tr>
             <tr><td>                            </td><td><b>double</b> - shows the primary bar and the secondary bar (default)                                                                     </td></tr>
             <tr><td>                            </td><td><b>single</b> - only shows the primary bar                                                                                                </td></tr>
+            <tr><td>                            </td><td><b>side</b>   - shows the primary and secondary bar side by side 																		   </td></tr>
             <tr><td>                            </td><td><b>diff</b>   - Difference display. The following applies: &lt;Difference&gt; = &lt;Value primary bar&gt; - &lt;Value secondary bar&gt;   </td></tr>
             <tr><td>                            </td><td>The setting of <a href="#SolarForecast-attr-graphicControl">graphicControl->energyUnit</a> is not taken into account.                     </td></tr>
             <tr><td>                            </td><td>                                                                                                                                          </td></tr>
@@ -46447,9 +46505,12 @@ die ordnungsgemäße Anlagenkonfiguration geprüft werden.
             <tr><td>                            </td><td><b>:00</b>           - Stunden sowie Minuten zweistellig, z.B. 10:00                                                            </td></tr>
             <tr><td>                            </td><td><b>:0</b>            - Stunden sowie Minuten einstellig, z.B. 8:0                                                               </td></tr>
             <tr><td>                            </td><td>                                                                                                                                </td></tr>
+            <tr><td> <b>daySeparator</b>        </td><td><b>1</b> - optische Trennung der Balkengrafik beim Tageswechsel (default: 0) 													 </td></tr>
+            <tr><td>                            </td><td> 																																 </td></tr>
             <tr><td> <b>layoutType</b>          </td><td>Layout der Balkengrafik. Der darzustellende Inhalt der Balken wird durch die Attribute <b>graphicBeamXContent</b> bestimmt.     </td></tr>
             <tr><td>                            </td><td><b>double</b> - zeigt den primären Balken und den sekundären Balken an (default)                                                </td></tr>
             <tr><td>                            </td><td><b>single</b> - zeigt nur den primären Balken an                                                                                </td></tr>
+            <tr><td>                            </td><td><b>side</b>   - zeigt primären und sekundären Balken nebeneinander an 															 </td></tr>
             <tr><td>                            </td><td><b>diff</b>   - Differenzanzeige. Es gilt:  &lt;Differenz&gt; = &lt;Wert primärer Balken&gt; - &lt;Wert sekundärer Balken&gt;   </td></tr>
             <tr><td>                            </td><td>Die Einstellung von <a href="#SolarForecast-attr-graphicControl">graphicControl->energyUnit</a> wird nicht berücksichtigt.      </td></tr>
             <tr><td>                            </td><td>                                                                                                                                </td></tr>

@@ -7,6 +7,12 @@ xx.xx.xxxx Rev. xxxxx
 
 
 
+## [v2.16.0]
+29.12.2026 Rev. xxxxx
+
+### Neu:
+- graphicControl: neuer layoutType=side (Balken nebeneinander), neuer Schlüssel daySeparator (Trennlinie beim Tageswechsel)
+
 ## [v2.15.4]
 28.12.2026 Rev. 32101
 
