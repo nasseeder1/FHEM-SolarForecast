@@ -7,6 +7,29 @@ xx.xx.xxxx Rev. xxxxx
 
 
 
+## [v2.15.4]
+28.12.2026 Rev. 32101
+
+### Fix:
+- Verbrauchsprognose: Der Abzug für Consumer mit 'exconfc' wird durch die Anzahl der betrachteten Tage je Stunde geteilt. 
+  Bisher war er bei mehreren Consumern zu klein und bei selten aktiven Consumern (z.B. BEV) zu groß.
+- 'aiConAlpha': Der Legacy-Anteil der KI-Hybridprognose berücksichtigt jetzt 'exconfc' und geplante Verbräuche. 
+  Bei 'aiConAlpha=0' entspricht die Prognose der Legacy-Prognose.
+- 'Today_CONdeviation': Die 'exconfc=1'-Anteile werden auch bei 'aiConAlpha=0' bereinigt.
+- 'exconfc=2': Verhält sich jetzt wie in der Hilfe beschrieben. Der historische Verbrauch wird ausgeschlossen und die Planung 
+  wieder eingerechnet.
+- Geplante Verbräuche werden über alle Consumer summiert und auch für Stunden der Folgetage berücksichtigt.
+
+### Neu:
+- 'checkPlantConfig' meldet, wenn 'exconfc' mit den aktuellen Einstellungen nicht oder noch nicht wirken kann.
+
+### Zu beachten:
+- 'exconfc=2': Außerhalb der Planzeiten fällt die Prognose niedriger aus als bisher.
+- 'exconfc' wirkt nur, wenn die pvHistory ausreicht: 'consForecastLastDays' höchstens 30, bei 'consForecastIdentWeekdays=1' 
+  höchstens 4. Der Standardwert 60 ist dafür zu groß.
+- Bei neuen oder gelöschten Consumer-Daten baut sich der Abzug erst allmählich auf.
+
+
 ## [v2.15.3]
 27.12.2026 Rev. 32092
 
