@@ -8,7 +8,7 @@ xx.xx.xxxx Rev. xxxxx
 
 
 ## [v2.15.4]
-28.12.2026 Rev. xxxxx
+28.12.2026 Rev. 32101
 
 ### Fix:
 - Verbrauchsprognose: Der Abzug für Consumer mit 'exconfc' wird durch die Anzahl der betrachteten Tage je Stunde geteilt. 
