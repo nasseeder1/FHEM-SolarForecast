@@ -38,3 +38,6 @@
 6|SV|1
 6|DE|Ab dem 28.12. ca. 08:15 wird die Version 2.15.3 ausgeliefert. Die Behandlung von Consumern mit exconfc=1 in der Legacy-Verbrauchsprognose wurde ausgebaut und die Today_CONdeviation vergleicht Prognose und Ist auf gleicher Basis. Siehe diesen <html><a href='https://forum.fhem.de/index.php?msg=1373351' target='_blank'>Beitrag</a></html> und folgende.
 6|EN|Version 2.15.3 will be released starting on December 28 at approximately 8:15 a.m. The handling of consumers with exconfc=1 in the legacy consumption forecast has been expanded, and Today_CONdeviation now compares the forecast and actual values on the same basis. See this <html><a href=‘https://forum.fhem.de/index.php?msg=1373351’ target=‘_blank’>post</a></html> and subsequent posts.
+7|SV|1
+7|DE|Ab dem 29.12. ca. 08:15 wird die Version 2.15.4 mit weiteren Fixes bezüglich der Behandlung von Consumern mit exconfc=1 und Erweiterung der Konfigurationsprüfung ausgeliefert. 
+7|EN|Starting on December 29 at approximately 8:15 a.m., version 2.15.4 will be released, featuring additional fixes related to the handling of consumers with `exconfc=1` and an expansion of the configuration check.
