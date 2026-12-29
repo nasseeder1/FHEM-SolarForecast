@@ -200,6 +200,7 @@ use constant {
   AILRATEMIN      => 0.0001,                                                        # untere Grenze mögliche Lerrate
   AIMODELMINAGE   => 6,                                                             # Alter eines trainierten AI FANN Model bis zu dem es als "neu/frisch" gilt
   APITIMEOUT      => 30,                                                            # default Timeout HTTP API-Call
+  AIGEMINIMODEL   => 'gemini-3.8-flash',                                            # Gemini Standardmodel für aiControl->geminiAPIkey
 
   BATSOCCHGDAY    => 5,                                                             # Batterie: prozentuale SoC Anpassung pro Tag
   BEAMWIDTH       => 20,                                                            # default Balkenbreite
@@ -8371,7 +8372,7 @@ sub _aiFannGeminiApiAssess {
       return encodeFhem ($ret);
   }
 
-  $model = $model ? $model : 'gemini-2.5-flash';
+  $model = $model ? $model : AIGEMINIMODEL;
 
   # --- Metriken sammeln ---
   my $profile   = AiNeuralVal ($name, $fanntyp, 'RegVersion',     'n/a');                       # verwendete Feature-Registry Version
@@ -8539,18 +8540,22 @@ Drift Analysis:
   DriftScore:     $driftScr
 END_EN
 
+  my $genConfig = $model =~ /^gemini-2\./x
+                ? { maxOutputTokens => 2048, temperature => 0.3, thinkingConfig => { thinkingBudget => 512 } }
+                : { maxOutputTokens => 8192,                     thinkingConfig => { thinkingLevel  => 'low' } };
+
   my $body = encode_json ( { contents          => [{ role  => 'user', parts => [{ text => $userMsg }], }],
                              systemInstruction => { parts => [{ text => $sysPrompt }], },
-                             generationConfig  => { maxOutputTokens => 2048, temperature => 0.3, thinkingConfig  => { thinkingBudget => 512, }, },      # Thinking-Budget begrenzen, reicht für diese Aufgabe völlig
+                             generationConfig  => $genConfig,
                          } );
                          
  $body = decode_utf8 ($body) if(isUnicodeEnc());
 
   my $param = {
       url           => "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey",
-      timeout       => APITIMEOUT,
+      timeout       => 90,                       							# LLM-Antwort dauert länger als normale API-Calls
       name          => $name,
-      cl            => $cl,                                                  # der aufrufende Browser-Tab
+      cl            => $cl,                                                 # der aufrufende Browser-Tab
       debug         => $debug,
       lang          => $lang,
       fanntyp       => $fanntyp,
@@ -8567,13 +8572,13 @@ END_EN
       Log3 ($name, 1, "$name DEBUG> The following data are transmitted to Google Gemini for analysis: \n$userMsg");
   }
   
-  $param->{forceEncoding} = '' if(isUnicodeEnc());                   # Antwort als Rohbytes (decode_json erwartet Bytes)
+  $param->{forceEncoding} = '' if(isUnicodeEnc());                   		# Antwort als Rohbytes (decode_json erwartet Bytes)
 
   HttpUtils_NonblockingGet ($param);
 
   my $msg = $lang eq 'DE'
-          ? 'Anfrage läuft, die Antwort benötigt einige Sekunden ...'
-          : 'The request is in progress; the response will take a few seconds...';
+          ? 'Anfrage läuft, die Antwort benötigt einige Zeit ...'
+          : 'The request is in progress; the response will take some time ...';
 
 
 return encodeFhem ($msg);
@@ -8635,6 +8640,7 @@ sub __aiFannApiAssessCb {
                                                            retryCount503 => $retryCount,
                                                        } );
                           },
+						  
                           "gemini_retry503_$name",
                         );
 
@@ -8642,11 +8648,17 @@ sub __aiFannApiAssessCb {
           return;
       }
 
-      my $msg = $decoded->{error}{message} // 'unknown API-Fehler';
-      my $code = $decoded->{error}{code}   // '';
+      my $msg  = $decoded->{error}{message} // 'unknown API-Fehler';
+      my $code = $decoded->{error}{code}    // '';
 
       asyncOutput ($cl, "API-Error $code: $msg");
       return;
+  }
+  
+  if ($debug =~ /apiCall/x) {
+      my $u = $decoded->{usageMetadata} // {};
+      Log3 ($name, 1, "$name - Gemini Tokens: thinking=".($u->{thoughtsTokenCount} // 0).
+                      ", answer=".($u->{candidatesTokenCount} // 0));
   }
 
   my $text = eval { $decoded->{candidates}[0]{content}{parts}[0]{text} };
@@ -25110,8 +25122,10 @@ sub _beamGraphic {
       my $sep = __daySeparatorStyle ($paref, $i, \$lastday);
       $ret .="<td style='text-align: center; padding-left:1px; padding-right:1px; margin:0px; vertical-align:bottom; padding-top:0px;$sep'>\n";
 
-      $z1 /= 10;                                                                                                    # freier der Raum über den Balken
-      $z1  = $z1 < 20 ? 20 : $z1;
+	  if ($lotype ne 'side') {                     																# 'side' setzt und nutzt $z1 nicht
+	  	  $z1 /= 10;                               																# freier der Raum über den Balken
+		  $z1  = $z1 < 20 ? 20 : $z1;
+	  }
 
       if ($lotype eq 'single') {
           $val = normBeamWidth ($paref, 'beam1', $i, 'beam1');
@@ -42499,7 +42513,7 @@ to ensure that the system configuration is correct.
             <tr><td>                          </td><td>                                                                                                                                                             </td></tr>
             <tr><td> <b>geminiAPIkey</b>      </td><td>To perform an external analysis of the consumption forecast AI training results, you can enter the Google Gemini API key and model version here.             </td></tr>
             <tr><td>                          </td><td>The API key can be generated for free at aistudio.google.com->‘Get API key’.                                                                                 </td></tr>
-            <tr><td>                          </td><td>Syntax: <b> &lt;API-Key&gt;:&lt;Gemini-Model&gt; </b>, default Gemini-Model: gemini-2.5-flash                                                                </td></tr>
+            <tr><td>                          </td><td>Syntax: <b> &lt;API-Key&gt;:&lt;Gemini-Model&gt; </b>, default Gemini-Model: gemini-3.8-flash                                                                </td></tr>
             <tr><td>                          </td><td><b>Transparency Notice:</b> Data transmitted to Gemini is logged with ctrlDebug=apiCall enabled.                                                             </td></tr>
             <tr><td>                          </td><td>                                                                                                                                                             </td></tr>
        </table>
@@ -45714,7 +45728,7 @@ die ordnungsgemäße Anlagenkonfiguration geprüft werden.
             <tr><td>                          </td><td>                                                                                                                                                             </td></tr>
             <tr><td> <b>geminiAPIkey</b>      </td><td>Für die externe Analyse der Verbrauchsprognose KI Trainingsergebnisse kann hier der Google Gemini API-Schlüssel und Modelversion hinterlegt werden.          </td></tr>
             <tr><td>                          </td><td>Der API-Schlüssel kann kostenlos unter aistudio.google.com->'Get API key' generiert werden.                                                                  </td></tr>
-            <tr><td>                          </td><td>Syntax: <b> &lt;API-Key&gt;:&lt;Gemini-Model&gt; </b>, default Gemini-Model: gemini-2.5-flash                                                                </td></tr>
+            <tr><td>                          </td><td>Syntax: <b> &lt;API-Key&gt;:&lt;Gemini-Model&gt; </b>, default Gemini-Model: gemini-3.8-flash                                                                </td></tr>
             <tr><td>                          </td><td><b>Transparenzhinweis:</b> Die an Gemini übertragenen Daten werden mit ativierten ctrlDebug=apiCall im Log ausgegeben.                                       </td></tr>
             <tr><td>                          </td><td>                                                                                                                                                             </td></tr>
         </table>

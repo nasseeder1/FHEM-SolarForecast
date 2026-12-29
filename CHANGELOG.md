@@ -16,11 +16,17 @@ xx.xx.xxxx Rev. xxxxx
 - graphicControl: neue Schlüssel scaleLines (waagerechte Skalenlinien mit Y-Achse) und beamValues (Balkenwerte ein-/ausblenden) für layoutType=side
 - layoutType=side: Bezeichnung und Wert je Balken per Mouse-Over
 - Hilfetexte (DE/EN) zu den neuen Einstellungen ergänzt
+- Gemini-Bewertung: Standardmodell ist jetzt gemini-3.8-flash
+  (bisher gemini-2.5-flash).
 
 ### Fixes:
 - Balkengrafik: Stunden mit Wert 0 im ersten Balken und vorhandenem zweiten Balken werden bei der Nachtausblendung nicht mehr fälschlich unterdrückt
 - Balkengrafik: Skalierung berücksichtigt nun auch den zweiten Balken der ersten Stunde, dieser wird nicht mehr zu hoch dargestellt
 
+### Zu beachten:
+- Die Antwort kann je nach Auslastung des Google-Dienstes einige Zeit dauern. Bei zu langen Antwortzeiten kann auf das kleinere, 
+  schnellere Modell gemini-3.5-flash-lite oder das abgekündigte gemini-2.5-flash gewechselt werden. 
+  Dazu im Attribut aiControl setzen:  geminiAPIkey=<API-Key>:gemini-3.5-flash-lite (gemini-2.5-flash)
 
 ## [v2.15.4]
 28.12.2026 Rev. 32101
