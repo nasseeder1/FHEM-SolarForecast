@@ -41,3 +41,6 @@
 7|SV|1
 7|DE|Ab dem 29.12. ca. 08:15 wird die Version 2.15.4 mit weiteren Fixes bezüglich der Behandlung von Consumern mit exconfc=1 und Erweiterung der Konfigurationsprüfung ausgeliefert. 
 7|EN|Starting on December 29 at approximately 8:15 a.m., version 2.15.4 will be released, featuring additional fixes related to the handling of consumers with `exconfc=1` and an expansion of the configuration check.
+8|SV|1
+8|DE|Ab dem 30.12. ca. 08:15 wird die Version 2.16.0 ausgeliefert. Eine neue Variante der Balkengrafik und Umstieg auf gemini-3.8-flash sind enthalten. Siehe diesen <html><a href='https://forum.fhem.de/index.php?msg=1374385' target='_blank'>Beitrag</a></html>.
+8|EN|Version 2.16.0 will be released starting around 8:15 a.m. on December 30. It includes a new version of the bar chart and an upgrade to gemini-3.8-flash. See this <html><a href=‘https://forum.fhem.de/index.php?msg=1374385’ target=‘_blank’>post</a></html>.
