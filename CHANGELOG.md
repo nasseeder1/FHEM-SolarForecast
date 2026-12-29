@@ -8,7 +8,7 @@ xx.xx.xxxx Rev. xxxxx
 
 
 ## [v2.16.0]
-29.12.2026 Rev. xxxxx
+29.12.2026 Rev. 32116
 
 ### Neu:
 - graphicControl: neuer layoutType=side (Balken je Stunde nebeneinander)
