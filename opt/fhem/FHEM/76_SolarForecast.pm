@@ -72,7 +72,7 @@ use MIME::Base64;
 
 # Versions History intern
 my %vNotesIntern = (
-  "2.16.0" => "28.12.2026  Hinweis: nur noch Fortschreibung der Version, Tracking der Änderungen in Changelog.md ",
+  "2.16.0" => "29.12.2026  Hinweis: nur noch Fortschreibung der Version, Tracking der Änderungen in Changelog.md ",
   "0.1.0"  => "09.12.2020  initiale Version "
 );
 
@@ -9309,6 +9309,8 @@ sub _attrgraphicControl {                ## no critic "not used"
   my $valid = {
       beamPaddingBottom => { comp => '\d+',                                                            act => 0 },
       beamPaddingTop    => { comp => '\d+',                                                            act => 0 },
+      beamValues        => { comp => '(0|1)',                                                          act => 0 },
+      scaleLines        => { comp => '([0-9]|10)',                                                     act => 0 },
       beamWidth         => { comp => '([2-9][0-9]|100)',                                               act => 0 },
       energyUnit        => { comp => '(Wh|kWh)',                                                       act => 0 },
       beamHeightlevel   => { comp => '(?:[1-3]:(?:[1-9][0-9]*))(?:,(?:[1-3]:(?:[1-9][0-9]*)))*',       act => 0 },
@@ -24941,9 +24943,36 @@ sub _beamGraphic {
       $ret .= "<td class='solarfc'></td></tr>";                                                                 # freier Platz am Ende
   }
 
-  $ret .= "<tr class='$htr{$m}{cl}'><td class='solarfc'></td>";                                                 # Neue Zeile mit freiem Platz am Anfang
+  my ($smax, $ticks) = $lotype eq 'side' ? __sideScale ($name, $maxVal, $scm) : ($maxVal, []);
+  my $showval        = CurrentVal ($name, 'beamValues', 1);
+  my $plot           = $height + (@{$ticks} ? 22 : $showval ? 18 : 0);                                          # Platz für Einheit, Werte bzw. oberste Achsenzahl
+
+  $ret .= "<tr class='$htr{$m}{cl}'>";                                                                          # Neue Zeile
+
+  if (@{$ticks}) {                                                                                              # Y-Achse
+      my (undef, $unit) = __sideValue ($paref, $beam1cont, 0);
+
+      $ret .= "<td class='solarfc' style='vertical-align:bottom; padding:0px;'><table style='margin-left:auto; margin-right:0px;'>";
+      $ret .= "<tr class='$htr{$m}{cl}'><td class='solarfc' style='padding:0px; vertical-align:bottom;'>";
+      $ret .= "<div style='position:relative; width:42px; height:${plot}px; font-size:80%;'>";
+      $ret .= "<div style='position:absolute; top:0px; right:4px;'>$unit</div>";
+
+      for my $t (@{$ticks}) {
+          my $y     = __normBeamHeight ( { val => $t, maxVal => $smax, height => $height, ground => 0, scalemode => $scm } );
+          my ($txt) = __sideValue ($paref, $beam1cont, $t);
+          $ret     .= "<div style='position:absolute; right:4px; bottom:${y}px; margin-bottom:-0.6em;'>$txt</div>";
+      }
+
+      $ret .= "</div></td></tr>";
+      $ret .= "<tr class='$htr{$m}{cl}'><td class='solarfc'>&nbsp;</td></tr>" if($showdiff eq 'bottom');
+      $ret .= "<tr class='$htr{$m}{cl}'><td class='solarfc'>&nbsp;</td></tr></table></td>";                     # Höhe der Zeitleiste
+  }
+  else {
+      $ret .= "<td class='solarfc'></td>";
+  }
 
   my $ii   = 0;
+  
   my $mbdf = 0;
   my $lastday;
 
@@ -25159,28 +25188,33 @@ sub _beamGraphic {
 
           $ret .= "<table width='100%' height='100%'>\n";                                                       # bleibt offen für Uhrzeit etc.
           $ret .= "<tr class='$htr{$m}{cl}'><td class='solarfc' style='padding:0px; vertical-align:bottom;'>";
-          $ret .= "<table style='margin:0 auto; border-collapse:collapse;'><tr>";
+          $ret .= "<div style='position:relative; height:${plot}px; display:flex; justify-content:center; align-items:flex-end;'>";
 
-          for my $bar (['beam1', $colorb1], ['beam2', $colorb2]) {
-              my ($beam, $color) = @$bar;
+          for my $t (@{$ticks}) {
+              $ret .= __sideLine (__normBeamHeight ( { val => $t, maxVal => $smax, height => $height, ground => 0, scalemode => $scm } ));
+          }
+
+          for my $bar (['beam1', $beam1cont, $colorb1], ['beam2', $beam2cont, $colorb2]) {
+              my ($beam, $cont, $color) = @$bar;
               my $v  = $hfcg->{$i}{$beam};
               my $px = 0;
 
               if ($v > 0) {
-                  $px = __normBeamHeight ( { val => $v, maxVal => $maxVal, height => $height, ground => 0, scalemode => $scm } );
+                  $px = __normBeamHeight ( { val => $v, maxVal => $smax, height => $height, ground => 0, scalemode => $scm } );
                   $px = 1 if($px < 1);
               }
 
-              my $label = $v ? normBeamWidth ($paref, $beam, $i, $beam) : '&nbsp;';
-              my $title = $hfcg->{$i}{$beam.'txt'};
+              my ($num, $unit) = __sideValue ($paref, $cont, $v);
+              my $title        = $hfcg->{$i}{$beam.'txt'}.": $num";
+              $title          .= " $unit" if($title !~ /\(\Q$unit\E\)/);                                      # Einheit nur wenn nicht schon im Text
 
-              $ret .= qq{<td title="$title" style='padding:0px 1px 0px 0px; vertical-align:bottom; text-align:center;'>};
-              $ret .= "<div style='font-size:85%;'>$label</div>";
-              $ret .= "<div class='odd' style='width:${bw}px; height:${px}px; margin:0 auto; background-color:#$color;'></div>";
-              $ret .= "</td>";
+              $ret .= qq{<div title="$title" style='position:relative; z-index:1; width:${bw}px; height:100%; margin-right:1px; display:flex; flex-direction:column; justify-content:flex-end; align-items:center;'>};
+              $ret .= "<div style='font-size:85%; white-space:nowrap;'>$num</div>"             if($showval && $v);
+              $ret .= "<div style='width:${bw}px; height:${px}px; background-color:#$color;'></div>" if($px);
+              $ret .= "</div>";
           }
 
-          $ret .= "</tr></table></td></tr>";
+          $ret .= "</div></td></tr>";
       }
 
       if ($lotype eq 'diff') {                                                                                  # Type diff
@@ -25212,19 +25246,19 @@ sub _beamGraphic {
               }
           }
 
-          if ($hfcg->{$i}{diff} < 0) {                                                                                                   # Negativ Balken anzeigen ?
-              $style .= " background-color:#$colorb2'";                                                                                  # mit Farbe 2 colorb2 füllen
+          if ($hfcg->{$i}{diff} < 0) {                                                                                                  # Negativ Balken anzeigen ?
+              $style .= " background-color:#$colorb2'";                                                                                 # mit Farbe 2 colorb2 füllen
               $ret   .= "<tr class='odd' style='height:".$z3."px'>";
               $ret   .= "<td align='center' class='solarfc' $style $titz3>";
               $ret   .= "</td></tr>";
           }
-          elsif ($z3) {                                                                                                                  # ohne Farbe
+          elsif ($z3) {                                                                                                                 # ohne Farbe
               $ret .= "<tr class='$htr{$m}{cl}' style='height:".$z3."px'>";
               $ret .= "<td class='solarfc'>";
               $ret .= "</td></tr>";
           }
 
-          if ($z4) {                                                                                                                     # kann entfallen wenn auch z3 0 ist
+          if ($z4) {                                                                                                                    # kann entfallen wenn auch z3 0 ist
               $val  = $hfcg->{$i}{diff} < 0 ? normBeamWidth ($paref, 'diff', $i, 'beam1') : '&nbsp;';
               $ret .= "<tr class='$htr{$m}{cl}' style='height:".$z4."px'>";
               $ret .= "<td class='solarfc' style='vertical-align:top'>".$val;
@@ -25235,7 +25269,7 @@ sub _beamGraphic {
       if ($showdiff eq 'bottom') {                                                                                                      # zusätzliche diff Anzeige
           $val  = normBeamWidth ($paref, 'diff', $i, 'beam1');
 
-          if ($val ne '&nbsp;') {                                             # negative Zahlen in Fettschrift, 0 aber ohne +
+          if ($val ne '&nbsp;') {                                                                                                       # negative Zahlen in Fettschrift, 0 aber ohne +
               $val  = $hfcg->{$i}{diff} < 0 ? '<b>'.$val.'<b/>' :
                       $val > 0              ? '+'.$val          :
                       $val;
@@ -25248,21 +25282,22 @@ sub _beamGraphic {
       ## die Zeitleiste
       ###################
       $ret .= "<tr class='$htr{$m}{cl}'><td class='solarfc' style='vertical-align:bottom; text-align:center;'>";
-      $ret .= $hfcg->{$i}{time} == $thishour ?                                                                                           # wenn Hervorhebung nur bei gesetztem Attr 'graphicHistoryHour' ? dann hinzufügen: "&& $offset < 0"
+      $ret .= $hfcg->{$i}{time} == $thishour ?                                                                                          # wenn Hervorhebung nur bei gesetztem Attr 'graphicHistoryHour' ? dann hinzufügen: "&& $offset < 0"
                                    '<a class="changed" style="visibility:visible"><span>'.$hfcg->{$i}{time_str}.'</span></a>' :
                                    $hfcg->{$i}{time_str};
 
       if ($hfcg->{$i}{time} == $thishour) {
-          $thishour = 99;                                                                                                                # nur einmal verwenden !
+          $thishour = 99;                                                                                                               # nur einmal verwenden !
       }
 
       $ret .="</td></tr></table></td>";
   }
 
-  $ret .= "<td class='solarfc'></td>";
+  $ret .= @{$ticks} ? "<td class='solarfc' style='padding:0px;'><div style='width:42px;'></div></td>"                                   # Gegenstück zur Y-Achse
+                    : "<td class='solarfc'></td>";
   $ret .= "</tr>";
 
-  $paref->{beampos} = 'bottom';                                                                                                          # Lagedefinition "unter den Balken"
+  $paref->{beampos} = 'bottom';                                                                                                         # Lagedefinition "unter den Balken"
 
   ## Batterieanzeige unterhalb der Balken
   #########################################
@@ -25282,6 +25317,48 @@ sub _beamGraphic {
   }
 
 return $ret;
+}
+
+############################################################################################
+#        waagerechte Skalenlinien mit Werten und Bezeichner
+############################################################################################
+sub __sideScale {
+  my ($name, $maxVal, $scm) = @_;
+
+  my $n = CurrentVal ($name, 'scaleLines', 0);
+  return ($maxVal, []) if(!$n || $maxVal <= 0);
+
+  if ($scm eq 'log') {
+      my @ticks;
+      for (my $t = 10; $t <= $maxVal; $t *= 10) { push @ticks, $t }
+      return ($maxVal, [0, @ticks]);
+  }
+
+  my $raw = $maxVal / $n;
+  my $mag = 10 ** POSIX::floor (log ($raw) / log (10));
+  my ($step) = grep { $_ >= $raw } map { $_ * $mag } (1, 2, 2.5, 5, 10);
+  $step    //= 10 * $mag;
+  my $cnt    = POSIX::ceil ($maxVal / $step);
+
+return ($cnt * $step, [ map { $_ * $step } (0..$cnt) ]);
+}
+
+sub __sideValue {
+  my ($paref, $cont, $v) = @_;
+  my $kw = $paref->{kw};
+
+  return ($v, '%')                                         if($cont =~ /batsoc/xs);
+  return ($v, CurrentVal ($paref->{name}, 'ePurchasePriceCcy', '')) if($cont eq 'energycosts');
+  return ($v, CurrentVal ($paref->{name}, 'eFeedInTariffCcy',  '')) if($cont eq 'feedincome');
+  return (round1 ($v / 1000) + 0, $kw)                     if($kw eq 'kWh');
+
+return ($v, $kw);
+}
+
+sub __sideLine {
+  my $y = shift;
+
+return "<div style='position:absolute; left:-6px; right:-6px; bottom:${y}px; height:1px; background:#808080;'></div>";
 }
 
 ############################################################################################
@@ -43260,6 +43337,8 @@ to ensure that the system configuration is correct.
             <tr><td>                            </td><td>The value applies uniformly to all bar chart levels.                                                                                      </td></tr>
             <tr><td>                            </td><td>Value: <b>Integer</b>, default: 0                                                                                                         </td></tr>
             <tr><td>                            </td><td>                                                                                                                                          </td></tr>
+            <tr><td> <b>beamValues</b>          </td><td><b>0</b> - hides the values above the bars (layoutType=side, default: 1)                                                                  </td></tr>            
+            <tr><td>                            </td><td>                                                                                                                                          </td></tr>
             <tr><td> <b>beamWidth</b>           </td><td>Determines the width of the bars of the bar chart in px.                                                                                  </td></tr>
             <tr><td>                            </td><td>If no attribute is set, the bar width is automatically adjusted dynamically by the module.                                                </td></tr>
             <tr><td>                            </td><td>Value: <b>Integer 20..100</b>, default: 20                                                                                                </td></tr>
@@ -43300,6 +43379,8 @@ to ensure that the system configuration is correct.
             <tr><td>                            </td><td><b>diff</b>   - Difference display. The following applies: &lt;Difference&gt; = &lt;Value primary bar&gt; - &lt;Value secondary bar&gt;   </td></tr>
             <tr><td>                            </td><td>The setting of <a href="#SolarForecast-attr-graphicControl">graphicControl->energyUnit</a> is not taken into account.                     </td></tr>
             <tr><td>                            </td><td>                                                                                                                                          </td></tr>
+            <tr><td> <b>scaleLines</b>          </td><td>Number of desired scale intervals 0..10 with horizontal lines (layoutType=side, default: 0)                                               </td></tr>
+            <tr><td>                            </td><td>                                                                                                                                          </td></tr>            
             <tr><td> <b>scaleMode</b>           </td><td>The scaling mode can be set to linear or logarithmic for each level of the bar chart.                                                     </td></tr>
             <tr><td>                            </td><td>The logarithmic setting emphasizes small values and compresses larger values in the display.                                              </td></tr>
             <tr><td>                            </td><td>The specification for a level consists of the level number (1..X), a ':' followed by the mode 'lin' or 'log'.                             </td></tr>
@@ -46474,6 +46555,8 @@ die ordnungsgemäße Anlagenkonfiguration geprüft werden.
             <tr><td>                            </td><td>Der Wert gilt einheitlich für alle Balkengrafik Ebenen.                                                                         </td></tr>
             <tr><td>                            </td><td>Wert: <b>Ganzzahl</b>, default: 0                                                                                               </td></tr>
             <tr><td>                            </td><td>                                                                                                                                </td></tr>
+            <tr><td> <b>beamValues</b>          </td><td><b>0</b> - blendet die Werte über den Balken aus (layoutType=side, default: 1)                                                  </td></tr>
+            <tr><td>                            </td><td>                                                                                                                                </td></tr>
             <tr><td> <b>beamWidth</b>           </td><td>Bestimmt die Breite der Balken der Balkengrafik in px.                                                                          </td></tr>
             <tr><td>                            </td><td>Ohne gesetzen Attribut wird die Balkenbreite durch das Modul automatisch dynamisch angepasst.                                   </td></tr>
             <tr><td>                            </td><td>Wert: <b>Ganzzahl 20..100</b>, default: 20                                                                                      </td></tr>
@@ -46513,6 +46596,8 @@ die ordnungsgemäße Anlagenkonfiguration geprüft werden.
             <tr><td>                            </td><td><b>side</b>   - zeigt primären und sekundären Balken nebeneinander an 															 </td></tr>
             <tr><td>                            </td><td><b>diff</b>   - Differenzanzeige. Es gilt:  &lt;Differenz&gt; = &lt;Wert primärer Balken&gt; - &lt;Wert sekundärer Balken&gt;   </td></tr>
             <tr><td>                            </td><td>Die Einstellung von <a href="#SolarForecast-attr-graphicControl">graphicControl->energyUnit</a> wird nicht berücksichtigt.      </td></tr>
+            <tr><td>                            </td><td>                                                                                                                                </td></tr>
+            <tr><td> <b>scaleLines</b>          </td><td>Gewünschte Anzahl Skalenintervalle 0..10 mit waagerechten Linien (layoutType=side, default: 0)                                  </td></tr>
             <tr><td>                            </td><td>                                                                                                                                </td></tr>
             <tr><td> <b>scaleMode</b>           </td><td>Für jede Ebene der Balkengrafik kann der Skalierungsmodus linear oder logarithmisch festgelegt werden.                          </td></tr>
             <tr><td>                            </td><td>Die logarithmische Einstellung hebt kleine Werte stärker an und komprimiert größere Werte in der Darstellung.                   </td></tr>

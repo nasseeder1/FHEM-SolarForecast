@@ -11,12 +11,21 @@ xx.xx.xxxx Rev. xxxxx
 29.12.2026 Rev. xxxxx
 
 ### Neu:
-- graphicControl: neuer layoutType=side (Balken nebeneinander), neuer Schlüssel daySeparator (Trennlinie beim Tageswechsel)
+- graphicControl: neuer layoutType=side (Balken je Stunde nebeneinander)
+- graphicControl: neuer Schlüssel daySeparator (Trennlinie beim Tageswechsel, für alle Layouttypen)
+- graphicControl: neue Schlüssel scaleLines (waagerechte Skalenlinien mit Y-Achse) und beamValues (Balkenwerte ein-/ausblenden) für layoutType=side
+- layoutType=side: Bezeichnung und Wert je Balken per Mouse-Over
+- Hilfetexte (DE/EN) zu den neuen Einstellungen ergänzt
+
+### Fixes:
+- Balkengrafik: Stunden mit Wert 0 im ersten Balken und vorhandenem zweiten Balken werden bei der Nachtausblendung nicht mehr fälschlich unterdrückt
+- Balkengrafik: Skalierung berücksichtigt nun auch den zweiten Balken der ersten Stunde, dieser wird nicht mehr zu hoch dargestellt
+
 
 ## [v2.15.4]
 28.12.2026 Rev. 32101
 
-### Fix:
+### Fixes:
 - Verbrauchsprognose: Der Abzug für Consumer mit 'exconfc' wird durch die Anzahl der betrachteten Tage je Stunde geteilt. 
   Bisher war er bei mehreren Consumern zu klein und bei selten aktiven Consumern (z.B. BEV) zu groß.
 - 'aiConAlpha': Der Legacy-Anteil der KI-Hybridprognose berücksichtigt jetzt 'exconfc' und geplante Verbräuche. 
@@ -39,7 +48,7 @@ xx.xx.xxxx Rev. xxxxx
 ## [v2.15.3]
 27.12.2026 Rev. 32092
 
-- **Fix:**
+- **Fixes:**
   * exconfc=1 wirkt in der Legacy-Prognose jetzt auch mit consForecastIdentWeekdays=1 und kleinem consForecastLastDays.
   * erweiterte Behandlung von Consumern mit exconfc=1.
   * Today_CONdeviation vergleicht Prognose und Ist auf gleicher Basis.
@@ -48,7 +57,7 @@ xx.xx.xxxx Rev. xxxxx
 ## [v2.15.2]
 20.12.2026 Rev. 32033
 
-- **Fix:**
+- **Fixes:**
   * Die Legacy-Verbrauchsprognose berücksichtigt bei consForecastIdentWeekdays=1 für Stunden des Folgetags nun das 
     historische Profil des morgigen Wochentags. Zuvor wurde bis zum Tageswechsel das Profil des aktuellen Wochentags verwendet. 
 	Dadurch werden 'conlegfc' und die darauf basierenden Verbrauchsprognosen 'confc' und 'confcEx' für morgen bereits vor Mitternacht mit dem 
@@ -132,7 +141,7 @@ Zeichencodierung (global encoding)
   * Die Cache-Dateien (JSON) werden im Modus unicode korrekt gelesen und geschrieben. Zuvor im Modus unicode doppelt kodiert abgelegte Cache-Dateien
     werden beim Einlesen automatisch repariert; ein manuelles Eingreifen auf Betriebssystemebene ist nicht erforderlich.
 
-- **Fix:**
+- **Fixes:**
   * Die Anfrage an die Gemini-API wird im Modus unicode nicht mehr doppelt kodiert.
   * Die lokal gespeicherte Datei der Meldungen (controls_solarforecast_messages_prod.txt) wurde beim Herunterladen doppelt
     kodiert abgelegt (Umlaute und typografische Zeichen erschienen verstümmelt). 
@@ -153,7 +162,7 @@ Schlüssel gelöscht (nicht empfohlen).
 ## [v2.12.0]
 20.11.2026 Rev. 31918
 
-- **Fix:**
+- **Fixes:**
   AI / Verbrauchsprognose: Drift-Korrektur überarbeitet
 
   Anlass: In Grundlaststunden konnte die Drift-Korrektur die KI-Prognose stark
@@ -187,7 +196,7 @@ Hinweise zur Wirkung
 ## [v2.11.0]
 09.11.2026 Rev. 31886
 
-- **Fix:**
+- **Fixes:**
   * Speicher: Die LRU-Caches der History-Arrays ('BEVHISTARR', 'CYCLECSMHISTARR',
     'HPOPMODEHISTARR', 'PVHISTARR') behielten pro Stunde einen neuen Eintrag und
     hielten dadurch bis zu 16 Stundenversionen vor, von denen nur die aktuelle noch
@@ -238,7 +247,7 @@ Hinweise zur Wirkung
 	  allen Profilen mit BEV
       Hinweis: der Eingangsvektor wächst bei BEV-Profilen um ein Feature -> neues Training der KI erforderlich
 
-- **Fix:**
+- **Fixes:**
   * Die Hilfsfunktionen _aiFannBevHistArray, _aiFannHpOpmodeHistArray und _aiFannCycleConsumerHistArray haben ihre Ergebnis-Arrays als Referenz sowohl in den
     pvHistCache gelegt als auch an den Aufrufer zurückgegeben. Da aiFannConInfer diese Arrays im Prognosehorizont per push fortschreibt, wurden die gecachten Arrays bei
     jedem Lauf innerhalb derselben Stunde verlängert (Speicherwachstum). Folgeläufe arbeiteten zudem mit verlängerten, nicht mehr zu @flat_targets ausgerichteten
@@ -253,7 +262,7 @@ Hinweise zur Wirkung
 ## [v2.10.10]
 23.10.2026 Rev. 31830
 
-- **Fix:**
+- **Fixes:**
   * Perl-Warnungen "Use of uninitialized value" in __batChargeOptTargetPower und
     ___batRemainHodsAndSurp, die bei sehr geringer PV-Prognose (kein PV-Überschuss in einzelnen
     Stunden) auftraten. Fehlende Überschusswerte werden jetzt als 0 Wh behandelt, die Ladelogik
@@ -265,7 +274,7 @@ Hinweise zur Wirkung
 ## [v2.10.9]
 20.10.2026 Rev. 31822
 
-- **Fix:**
+- **Fixes:**
   * __openMeteo_ApiResponse: Klammerung gefixt, Forum: https://forum.fhem.de/index.php?msg=1370333 
   * Message-System: Fix fehlerhafte Sortierung mit idx >=10
   
@@ -273,7 +282,7 @@ Hinweise zur Wirkung
 ## [v2.10.8]
 11.10.2026 Rev. 31766
 
-- **Fix:**
+- **Fixes:**
   * Batterie-Ladesteuerung (optPower/smartPower bei safetyMargin=0): Ist das Ladeziel nicht erreichbar (Ratio <= 100 %), 
     wird jetzt immer mit der maximalen Ladeleistung (bpinmax) geladen. Bisher wurde dieser Fall bei safetyMargin=0 (otpMargin=0) 
 	nicht erkannt und die Ladeleistung fälschlich auf den prognostizierten Mindestwert begrenzt.
@@ -310,7 +319,7 @@ Hinweise zur Wirkung
 ## [v2.10.5]
 27.09.2026 Rev. 31691
 
-- **Fix:**
+- **Fixes:**
   * _createReadingsFromArrayFast: exists Prüfung zur Verhinderung Auto-Vivification (Forum: https://forum.fhem.de/index.php?msg=1369271)
   * removeMinMaxArray: fix limit
   * aiAddInstance (AI::DecisionTree): push gebinntes sunalt in @pvhdata
@@ -352,7 +361,7 @@ Hinweise zur Wirkung
 ## [v2.10.4]
 20.09.2026 Rev. 31670
 
-- **Fix:**
+- **Fixes:**
   * AI::FANN Speicherleck durch globales DESTROY-Patching behoben.
     writeCacheFile neutralisierte AI::FANN::DESTROY permanent und prozessweit,
     so dass kein AI::FANN-Objekt (Training, Reload, Inferenz) nach dem ersten
@@ -374,7 +383,7 @@ Hinweise zur Wirkung
 	AddOn addiert den Basiswert als festen Aufschlag auf die berechnete Prognose - unabhängig von deren Höhe. Rückwärtskompatibel.
   * Online-Hilfe für Schlüssel consForecastBase präzisiert
 
-- **Fix:**
+- **Fixes:**
   * Flowgrafik: 
     Korrektur der Darstellung bei Netzladung der Batterie über den Hausknoten. 
     Ein negativer Energiefluss zwischen Inverterknoten und Hausknoten wird nun korrekt als direkter Fluss Hausknoten → Batterie dargestellt. 
@@ -441,7 +450,7 @@ Hinweise zur Wirkung
 - writeCacheFile: singleUpdateState entfernt (Forum: https://forum.fhem.de/index.php?msg=1368075)
 - weitere singleUpdateState in Getter entfernt
 
-- **Fix:**
+- **Fixes:**
   * isGhoValFormValid geändert: die Prüfung erfolgt nun zuverlässig bei Eingabe des graphicHeaderOwnspecValForm-Attributs 
 
 
@@ -464,7 +473,7 @@ Hinweise zur Wirkung
   * ACHTUNG: Funktionsänderung storeReading ('<Readingname>', '<Wert>') -> storeReading ($name, '<Readingname>', '<Wert>')
   * weitere kleinere Patches
 
-- **Fix:**
+- **Fixes:**
   * Model VictronKiAPI: fehlender success-Status in Victron VRM API Forecast Response wenn vorher die Response fehlerhaft war
 
 - <b>Intern:</b> 
